@@ -16,7 +16,7 @@ public class FieldOfView : MonoBehaviour
     [SerializeField] private float _meshResolution;
     [SerializeField] private int _edgeResolveIterations;
     [SerializeField] private float _edgeDistanceThreshold;
-    [SerializeField] private float _circleVertices;
+    [SerializeField] private int _circleVertices;
     [SerializeField] private MeshFilter _viewMeshFilter;
     private WaitForSeconds _waitDetectionDelay;
     private List<Transform> _detectedTargets => _detection.DetectedTargets;
@@ -103,7 +103,7 @@ public class FieldOfView : MonoBehaviour
                 bool edgeDistanceThresholdExceeded = Mathf.Abs(oldViewCast.Distance - newViewCast.Distance) > _edgeDistanceThreshold;
                 if (oldViewCast.Hit != newViewCast.Hit || edgeDistanceThresholdExceeded)
                 {
-                    EdgeInfo edge = FindEdge(oldViewCast, newViewCast);
+                    EdgeInfo edge = FindEdge(oldViewCast, newViewCast, _viewOuterRadius);
                     if (edge.PointA != Vector3.zero)
                         _viewPoints.Add(edge.PointA);
                     if (edge.PointB != Vector3.zero)
@@ -123,19 +123,11 @@ public class FieldOfView : MonoBehaviour
             _vertices.Add(transform.InverseTransformPoint(viewPoint));
         }
 
-        for (int i = 0; i < (vertexCount - 2) * 3; i++)
+        for (int i = 0; i < vertexCount - 2; i++)
         {
-            int quotient = i / 3;
-            int remainder = i % 3;
-            int vertex = remainder switch
-            {
-                0 => 0,
-                1 => quotient + 1,
-                2 => quotient + 2,
-                _ => 0
-            };
-
-            _triangles.Add(vertex);
+            _triangles.Add(0);
+            _triangles.Add(i + 1);
+            _triangles.Add(i + 2);
         }
     }
 
@@ -143,37 +135,55 @@ public class FieldOfView : MonoBehaviour
     {
         int startIndex = _vertices.Count;
 
-        _vertices.Add(Vector3.zero);
+        _viewPoints.Clear();
 
-        for (int i = 0; i < _circleVertices; i++)
+        int stepCount = _circleVertices;
+        float stepAngleSize = 360f / stepCount;
+        ViewCastInfo oldViewCast = ViewCast(0f, _viewInnerRadius);
+
+        for (int i = 0; i < stepCount; i++)
         {
-            float angle = 360f / _circleVertices * i;
-            ViewCastInfo viewCast = ViewCast(angle, _viewInnerRadius);
-            _vertices.Add(transform.InverseTransformPoint(viewCast.Point));
-        }
+            float angle = stepAngleSize * i;
+            ViewCastInfo newViewCast = ViewCast(angle, _viewInnerRadius);
 
-        int vertexCount = _vertices.Count - startIndex;
-
-        for (int i = 0; i < (vertexCount - 2) * 3; i++)
-        {
-            int quotient = i / 3;
-            int remainder = i % 3;
-            int vertex = remainder switch
+            if (i > 0)
             {
-                0 => startIndex,
-                1 => startIndex + quotient + 1,
-                2 => startIndex + quotient + 2,
-                _ => startIndex
-            };
+                bool edgeDistanceThresholdExceeded = Mathf.Abs(oldViewCast.Distance - newViewCast.Distance) > _edgeDistanceThreshold;
+                if (oldViewCast.Hit != newViewCast.Hit || edgeDistanceThresholdExceeded)
+                {
+                    EdgeInfo edge = FindEdge(oldViewCast, newViewCast, _viewInnerRadius);
+                    if (edge.PointA != Vector3.zero)
+                        _viewPoints.Add(edge.PointA);
+                    if (edge.PointB != Vector3.zero)
+                        _viewPoints.Add(edge.PointB);
+                }
+            }
 
-            _triangles.Add(vertex);
+            _viewPoints.Add(newViewCast.Point);
+            oldViewCast = newViewCast;
         }
+
+        int vertexCount = _viewPoints.Count + 1;
+
+        _vertices.Add(Vector3.zero);
+        foreach (Vector3 viewPoint in _viewPoints)
+        {
+            _vertices.Add(transform.InverseTransformPoint(viewPoint));
+        }
+
+        for (int i = 0; i < vertexCount - 2; i++)
+        {
+            _triangles.Add(startIndex);
+            _triangles.Add(startIndex + i + 1);
+            _triangles.Add(startIndex + i + 2);
+        }
+
         _triangles.Add(startIndex);
         _triangles.Add(startIndex + vertexCount - 1);
         _triangles.Add(startIndex + 1);
     }
 
-    private EdgeInfo FindEdge(ViewCastInfo minViewCast, ViewCastInfo maxViewCast)
+    private EdgeInfo FindEdge(ViewCastInfo minViewCast, ViewCastInfo maxViewCast, float radius)
     {
         float minAngle = minViewCast.Angle;
         float maxAngle = maxViewCast.Angle;
@@ -183,7 +193,7 @@ public class FieldOfView : MonoBehaviour
         for (int i = 0; i < _edgeResolveIterations; i++)
         {
             float angle = (minAngle + maxAngle) / 2;
-            ViewCastInfo newViewCast = ViewCast(angle, _viewOuterRadius);
+            ViewCastInfo newViewCast = ViewCast(angle, radius);
 
             bool edgeDistanceThresholdExceeded = Mathf.Abs(minViewCast.Distance - newViewCast.Distance) > _edgeDistanceThreshold;
 
