@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Rendering;
 
 public class FieldOfView : MonoBehaviour
 {
@@ -54,18 +55,41 @@ public class FieldOfView : MonoBehaviour
 
     private void FindVisibleTargets()
     {
+        foreach (Transform target in _visibleTargets)
+        {
+            if (target.TryGetComponent(out Renderer renderer))
+            {
+                renderer.shadowCastingMode = ShadowCastingMode.Off;
+            }
+        }
+
         _visibleTargets.Clear();
 
         foreach (Transform target in _detectedTargets)
         {
             Vector3 dirToTarget = (target.position - transform.position).normalized;
+            float distanceToTarget = Vector3.Distance(transform.position, target.position);
+
             if (Vector3.Angle(transform.forward, dirToTarget) < _viewAngle / 2)
             {
-                float distanceToTarget = Vector3.Distance(transform.position, target.position);
-
                 if (!Physics.Raycast(transform.position, dirToTarget, distanceToTarget, _obstacleLayerMask))
                 {
                     _visibleTargets.Add(target);
+                    if (target.TryGetComponent(out Renderer renderer))
+                    {
+                        renderer.shadowCastingMode = ShadowCastingMode.On;
+                    }
+                }
+            }
+            else if (distanceToTarget <= _viewInnerRadius)
+            {
+                if (!Physics.Raycast(transform.position, dirToTarget, distanceToTarget, _obstacleLayerMask))
+                {
+                    _visibleTargets.Add(target);
+                    if (target.TryGetComponent(out Renderer renderer))
+                    {
+                        renderer.shadowCastingMode = ShadowCastingMode.On;
+                    }
                 }
             }
         }

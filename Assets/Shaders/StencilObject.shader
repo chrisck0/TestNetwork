@@ -200,6 +200,12 @@ Shader "Custom/Stencil Object"
             ColorMask 0
             Cull[_Cull]
 
+            Stencil
+            {
+                Ref 1
+                Comp Equal
+            }
+
             HLSLPROGRAM
             #pragma target 2.0
 
