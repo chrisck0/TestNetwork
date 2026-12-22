@@ -6,6 +6,7 @@ public class PlayerController : MonoBehaviour
     [SerializeField] private InputActionReference _moveAction;
     [SerializeField] private InputActionReference _rotateAction;
     [SerializeField] private Rigidbody _rigidbody;
+    [SerializeField] private GameObject _meshFilter;
     [SerializeField] private float _moveSpeed;
     
     private Vector2 _moveInput;

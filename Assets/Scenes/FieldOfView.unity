@@ -1290,7 +1290,7 @@ MonoBehaviour:
   _viewInnerRadius: 2.5
   _viewAngle: 90
   _detectionDelay: 0.1
-  _targetLayerMask:
+  _playerLayerMask:
     serializedVersion: 2
     m_Bits: 512
   _obstacleLayerMask:

@@ -12,7 +12,7 @@ public class FieldOfView : MonoBehaviour
     [SerializeField] private float _viewInnerRadius;
     [SerializeField] private float _viewAngle;
     [SerializeField] private float _detectionDelay;
-    [SerializeField] private LayerMask _targetLayerMask;
+    [SerializeField] private LayerMask _playerLayerMask;
     [SerializeField] private LayerMask _obstacleLayerMask;
     [SerializeField] private float _meshResolution;
     [SerializeField] private int _edgeResolveIterations;
@@ -31,7 +31,7 @@ public class FieldOfView : MonoBehaviour
     public float ViewOuterRadius => _viewOuterRadius;
     public float ViewInnerRadius => _viewInnerRadius;
     public float ViewAngle => _viewAngle;
-    public LayerMask TargetLayerMask => _targetLayerMask;
+    public LayerMask TargetLayerMask => _playerLayerMask;
     public List<Transform> VisibleTargets => _visibleTargets;
 
     private void Awake() => CacheComponents();
@@ -57,9 +57,9 @@ public class FieldOfView : MonoBehaviour
     {
         foreach (Transform target in _visibleTargets)
         {
-            if (target.TryGetComponent(out Renderer renderer))
+            if(target.TryGetComponent(out PlayerControllerNetwork controller))
             {
-                renderer.shadowCastingMode = ShadowCastingMode.Off;
+                controller.HideShadow();
             }
         }
 
@@ -75,9 +75,9 @@ public class FieldOfView : MonoBehaviour
                 if (!Physics.Raycast(transform.position, dirToTarget, distanceToTarget, _obstacleLayerMask))
                 {
                     _visibleTargets.Add(target);
-                    if (target.TryGetComponent(out Renderer renderer))
+                    if (target.TryGetComponent(out PlayerControllerNetwork controller))
                     {
-                        renderer.shadowCastingMode = ShadowCastingMode.On;
+                        controller.ShowShadow();
                     }
                 }
             }
@@ -86,9 +86,9 @@ public class FieldOfView : MonoBehaviour
                 if (!Physics.Raycast(transform.position, dirToTarget, distanceToTarget, _obstacleLayerMask))
                 {
                     _visibleTargets.Add(target);
-                    if (target.TryGetComponent(out Renderer renderer))
+                    if (target.TryGetComponent(out PlayerControllerNetwork controller))
                     {
-                        renderer.shadowCastingMode = ShadowCastingMode.On;
+                        controller.ShowShadow();
                     }
                 }
             }
