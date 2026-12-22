@@ -17,6 +17,9 @@ public class PlayerControllerNetwork : NetworkBehaviour
     private Vector2 _mousePos;
     private Camera _mainCamera;
 
+    public Vector2 MoveInput => _moveInput;
+    public Vector2 MousePos => _mousePos;
+
     private void Awake() => CacheCamera();
 
     public override void OnNetworkSpawn() => InitOwnerPlayer();
@@ -29,7 +32,56 @@ public class PlayerControllerNetwork : NetworkBehaviour
         Rotate();
     }
     public override void OnNetworkDespawn() => ReleaseOwnerPlayer();
-    
+
+    public NetworkPlayerState Simulate(NetworkPlayerState playerState, NetworkPlayerInput playerInput)
+    {
+        Vector3 position = SimulateMovement(playerState, playerInput);
+        Quaternion rotation = SimulateRotation(playerInput);
+
+        NetworkPlayerState newPlayerState = new()
+        {
+            Tick = playerState.Tick + 1,
+            Position = position,
+            Rotation = rotation,
+        };
+
+        return newPlayerState;
+    }
+
+    public void HandleMovement(NetworkPlayerState playerState)
+    {
+        transform.position = playerState.Position;
+        transform.rotation = playerState.Rotation;
+    }
+
+    private Vector3 SimulateMovement(NetworkPlayerState playerState, NetworkPlayerInput playerInput)
+    {
+        float tickDelta = 1f / NetworkManager.Singleton.NetworkConfig.TickRate;
+        Vector3 moveDir = playerInput.MoveInput;
+        Vector3 position = playerState.Position + moveDir * _moveSpeed * tickDelta;
+
+        return position;
+    }
+
+    private Quaternion SimulateRotation(NetworkPlayerInput playerInput)
+    {
+        Vector3 cameraForward = _mainCamera.transform.forward.normalized;
+        Vector3 screenPoint = _mainCamera.ViewportToScreenPoint(playerInput.ViewPort);
+        Vector3 mouseWorldPos = _mainCamera.ScreenToWorldPoint(new Vector3(
+            screenPoint.x,
+            screenPoint.y,
+            _mainCamera.transform.position.y / Vector3.Dot(cameraForward, Vector3.down)
+            ));
+
+        Quaternion rotation = Quaternion.LookRotation(new Vector3(
+            mouseWorldPos.x,
+            transform.position.y,
+            mouseWorldPos.z
+            ));
+
+        return rotation;
+    }
+
     private void Move()
     {
         Vector3 velocity = new Vector3(
