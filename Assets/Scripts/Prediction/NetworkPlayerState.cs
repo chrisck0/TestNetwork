@@ -20,4 +20,9 @@ public struct NetworkPlayerState : INetworkSerializable
         serializer.SerializeValue(ref Position);
         serializer.SerializeValue(ref Rotation);
     }
+
+    public void Print()
+    {
+        Debug.Log($"Tick : {Tick}, Position : {Position}, Rotation : {Rotation}");
+    }
 }

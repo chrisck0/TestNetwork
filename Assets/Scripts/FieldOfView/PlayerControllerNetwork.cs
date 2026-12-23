@@ -13,6 +13,7 @@ public class PlayerControllerNetwork : NetworkBehaviour
     [SerializeField] private Rigidbody _rigidbody;
     [SerializeField] private float _moveSpeed;
 
+    private Vector3 _velocity;
     private Vector2 _moveInput;
     private Vector2 _mousePos;
     private Camera _mainCamera;
@@ -23,14 +24,6 @@ public class PlayerControllerNetwork : NetworkBehaviour
     private void Awake() => CacheCamera();
 
     public override void OnNetworkSpawn() => InitOwnerPlayer();
-    private void FixedUpdate()
-    {
-        Move();
-    }
-    private void Update()
-    {
-        Rotate();
-    }
     public override void OnNetworkDespawn() => ReleaseOwnerPlayer();
 
     public NetworkPlayerState Simulate(NetworkPlayerState playerState, NetworkPlayerInput playerInput)
@@ -50,6 +43,7 @@ public class PlayerControllerNetwork : NetworkBehaviour
 
     public void HandleMovement(NetworkPlayerState playerState)
     {
+        playerState.Print();
         transform.position = playerState.Position;
         transform.rotation = playerState.Rotation;
     }
@@ -65,14 +59,7 @@ public class PlayerControllerNetwork : NetworkBehaviour
 
     private Quaternion SimulateRotation(NetworkPlayerInput playerInput)
     {
-        Vector3 cameraForward = _mainCamera.transform.forward.normalized;
-        Vector3 screenPoint = _mainCamera.ViewportToScreenPoint(playerInput.ViewPort);
-        Vector3 mouseWorldPos = _mainCamera.ScreenToWorldPoint(new Vector3(
-            screenPoint.x,
-            screenPoint.y,
-            _mainCamera.transform.position.y / Vector3.Dot(cameraForward, Vector3.down)
-            ));
-
+        Vector3 mouseWorldPos = playerInput.MouseWorldPosition;
         Quaternion rotation = Quaternion.LookRotation(new Vector3(
             mouseWorldPos.x,
             transform.position.y,
@@ -84,12 +71,12 @@ public class PlayerControllerNetwork : NetworkBehaviour
 
     private void Move()
     {
-        Vector3 velocity = new Vector3(
-            _moveInput.x * _moveSpeed,
-            _rigidbody.linearVelocity.y,
-            _moveInput.y * _moveSpeed
+        Vector3 direction = new Vector3(
+            _moveInput.x * _moveSpeed * Time.deltaTime,
+            0f,
+            _moveInput.y * _moveSpeed * Time.deltaTime
             );
-        _rigidbody.linearVelocity = velocity;
+        transform.position += direction;
     }
 
     private void Rotate()

@@ -1,6 +1,7 @@
 using System;
 using Unity.Netcode;
 using UnityEngine;
+using UnityEngine.AdaptivePerformance;
 using UnityEngine.InputSystem;
 
 public class PlayerPrediction : NetworkBehaviour
@@ -43,12 +44,11 @@ public class PlayerPrediction : NetworkBehaviour
     private void HandleTick()
     {
         int currentTick = NetworkManager.Singleton.NetworkTickSystem.LocalTime.Tick;
-
         NetworkPlayerInput currentPlayerInput =
             new NetworkPlayerInput(
                 currentTick, 
                 _moveInput,
-                _camera.ScreenToViewportPoint(new Vector3(_mousePos.x, _mousePos.y, 0f))
+                GetMouseWorldPosition()
                 );
 
         _playerInputBuffer[currentTick % BUFFER_SIZE] = currentPlayerInput;
@@ -56,11 +56,26 @@ public class PlayerPrediction : NetworkBehaviour
         NetworkPlayerState currentPlayerState =
             _controller.Simulate(_playerStateBuffer[(currentTick - 1) % BUFFER_SIZE], currentPlayerInput);
 
+        // _playerStateBuffer[(currentTick - 1) % BUFFER_SIZE].Print();
+        // currentPlayerState.Print();
+
         _playerStateBuffer[currentTick % BUFFER_SIZE] = currentPlayerState;
 
         _controller.HandleMovement(currentPlayerState);
 
         OnInputCreated?.Invoke(currentPlayerInput);
+    }
+
+    private Vector3 GetMouseWorldPosition()
+    {
+        Vector3 cameraForward = _camera.transform.forward.normalized;
+        Vector3 mouseWorldPosition = _camera.ScreenToWorldPoint(new Vector3(
+            _mousePos.x,
+            _mousePos.y,
+            _camera.transform.position.y / Vector3.Dot(cameraForward, Vector3.down)
+            ));
+
+        return mouseWorldPosition;
     }
 
     public void ReceiveServerState(NetworkPlayerState playerState)
